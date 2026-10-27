@@ -1,0 +1,33 @@
+{
+  "activeProfile": "codex",
+  "profiles": {
+    "codex": {
+      "provider": "openai-codex",
+      "defaultFloor": "balanced",
+      "planningTier": "planner",
+      "compactionTier": "balanced",
+      "tiers": {
+        "fast": {
+          "id": "gpt-5.6-luna",
+          "label": "🌙 GPT-5.6 Luna",
+          "cost": "$0.20/$1.20 per M"
+        },
+        "balanced": {
+          "id": "gpt-5.6-terra",
+          "label": "🌍 GPT-5.6 Terra",
+          "cost": "$2.00/$12.00 per M"
+        },
+        "strong": {
+          "id": "gpt-5.6-sol",
+          "label": "☀️ GPT-5.6 Sol",
+          "cost": "$5.00/$30.00 per M"
+        },
+        "planner": {
+          "id": "gpt-6-astra",
+          "label": "✨ GPT-6 Astra",
+          "cost": "see Codex account pricing"
+        }
+      }
+    }
+  }
+}
