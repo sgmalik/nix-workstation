@@ -1,8 +1,22 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-readonly REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+readonly SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 readonly NIX_FEATURES="nix-command flakes"
+readonly STATE_DIR="$HOME/.local/state/nix-workstation"
+
+if [[ -z "${NIX_WORKSTATION_EXTRACTED_DIR:-}" && -L "$STATE_DIR/source" ]]; then
+  immutable_source="$(readlink "$STATE_DIR/source")"
+  exec env NIX_WORKSTATION_EXTRACTED_DIR="$SCRIPT_DIR" \
+    /bin/bash "$immutable_source/activate.sh"
+fi
+
+readonly REPO_DIR="${NIX_WORKSTATION_EXTRACTED_DIR:-$SCRIPT_DIR}"
+
+# Load integrity verification from the prepared immutable source, not the
+# mutable extracted folder.
+# shellcheck source=scripts/lib/source-integrity.sh
+source "$SCRIPT_DIR/scripts/lib/source-integrity.sh"
 
 if [[ "$(uname -s)" != "Darwin" || "$(uname -m)" != "arm64" ]]; then
   echo "This profile currently supports Apple Silicon macOS only." >&2
@@ -21,8 +35,9 @@ fi
 
 cd "$REPO_DIR"
 
-if [[ ! -f flake.lock || ! -f .prepared-commit || ! -L result ]]; then
-  echo "A completed clean preparation was not found. Run ./prepare.sh first." >&2
+if [[ ! -f flake.lock || ! -f "$STATE_DIR/prepared-hash" || \
+      ! -L "$STATE_DIR/source" || ! -L "$STATE_DIR/system" ]]; then
+  echo "A completed preparation was not found. Run ./prepare.sh first." >&2
   exit 1
 fi
 
@@ -33,15 +48,16 @@ if [[ "$USER" != "$configured_user" ]]; then
   exit 1
 fi
 
-if [[ -n "$(git status --porcelain --untracked-files=normal)" ]]; then
-  echo "The repository changed after preparation. Commit/revert changes and run ./prepare.sh again." >&2
-  exit 1
-fi
-
-prepared_commit="$(<.prepared-commit)"
-current_commit="$(git rev-parse HEAD)"
-if [[ "$prepared_commit" != "$current_commit" ]]; then
-  echo "HEAD differs from the prepared commit. Run ./prepare.sh again." >&2
+prepared_hash="$(<"$STATE_DIR/prepared-hash")"
+prepared_source="$(readlink "$STATE_DIR/source")"
+current_hash="$(calculate_source_hash "$REPO_DIR")"
+source_hash="$(calculate_source_hash "$prepared_source")"
+if [[ "$prepared_hash" != "$current_hash" || "$prepared_hash" != "$source_hash" ]]; then
+  cat >&2 <<'EOF'
+The extracted configuration or prepared Nix-store snapshot changed after
+preparation. Nothing was activated. Run ./prepare.sh again to check, snapshot,
+and build the current contents before activating.
+EOF
   exit 1
 fi
 
@@ -77,7 +93,8 @@ if [[ ! -e "$backup_root/.complete" ]]; then
 fi
 
 sudo nix --extra-experimental-features "$NIX_FEATURES" \
-  run .#darwin-rebuild -- switch --flake "$REPO_DIR#work-mac"
+  run "$prepared_source#darwin-rebuild" -- \
+  switch --flake "$prepared_source#work-mac"
 
 mkdir -p "$HOME/.local/bin"
 npm install --global --prefix "$HOME/.local" \
@@ -85,11 +102,11 @@ npm install --global --prefix "$HOME/.local" \
 npm install --prefix "$HOME/.pi/agent/npm"
 npm install --prefix "$HOME/.pi/agent/extensions/diff-review"
 (
-  cd "$REPO_DIR/packages/cli-snippets"
+  cd "$prepared_source/packages/cli-snippets"
   GOBIN="$HOME/.local/bin" go install .
 )
 
-if ! "$REPO_DIR/scripts/health-check.sh"; then
+if ! /bin/bash "$prepared_source/scripts/health-check.sh"; then
   echo "Activation completed, but the health check found missing items." >&2
   echo "Open a new terminal and run ./scripts/health-check.sh again." >&2
 fi

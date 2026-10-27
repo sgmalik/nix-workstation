@@ -1,6 +1,5 @@
 *.hm-backup
 .DS_Store
-.prepared-commit
 result
 result-*
 
