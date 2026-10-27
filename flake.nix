@@ -38,6 +38,9 @@
         ];
       };
 
+      packages.${system}.darwin-rebuild =
+        nix-darwin.packages.${system}.darwin-rebuild;
+
       formatter.${system} = inputs.nixpkgs.legacyPackages.${system}.nixfmt-rfc-style;
     };
 }

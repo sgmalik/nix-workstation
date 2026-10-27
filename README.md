@@ -33,26 +33,85 @@ Docker Desktop, Dropzone, WezTerm, Raycast, Karabiner-Elements/EventViewer, and 
 
 Claude Code, Pi, Herdr, and the curated Pi/Herdr configuration. Authentication and session history are not stored here.
 
-## Bootstrap a fresh Mac
+## Where to run these instructions
 
-Sign in to the personal GitHub account, then:
+All installation, build, and activation commands below are for the **new Mac**. Do not run them on the source Mac. The repository has already been assembled and pushed from the source Mac; it does not need Nix installed or its active configuration changed.
+
+## Set up the new Mac
+
+### 1. Clone and configure the host
+
+Sign in to the personal GitHub account, then clone the private repository:
 
 ```bash
 git clone https://github.com/sgmalik/nix-workstation.git ~/nix-workstation
 cd ~/nix-workstation
-./bootstrap.sh
 ```
 
-The profile currently expects:
+The profile requires Apple Silicon macOS. It currently expects the macOS username `suryamalik`. If the new account uses another username, update `username` in `host.nix` before continuing.
 
-- Apple Silicon macOS
-- macOS username `suryamalik`
+### 2. Prepare and build without activation
 
-If the new account has a different username, change `username` in `host.nix` before running the script.
+```bash
+./prepare.sh
+```
 
-The bootstrap installs Apple's Command Line Tools, Homebrew, Nix, the declarative system configuration, Pi, Pi's extension dependencies, and `cli-snippets`.
+Preparation may install Apple's Command Line Tools, Homebrew, and Nix. It then:
 
-The first successful bootstrap creates `flake.lock`. Commit that file immediately so later machines receive the same pinned Nix inputs.
+1. Generates `flake.lock` if it is missing.
+2. Evaluates the flake.
+3. Builds the complete nix-darwin system configuration.
+4. Stops without activating nix-darwin, replacing dotfiles, installing declared casks, or starting services.
+
+`./bootstrap.sh` is a compatibility wrapper for this same non-activating preparation step.
+
+The first preparation creates `flake.lock`, so the repository will be dirty. Inspect and pin it:
+
+```bash
+git status
+git add flake.lock
+git commit -m "Pin Nix inputs"
+git push
+```
+
+Then run preparation once more:
+
+```bash
+./prepare.sh
+```
+
+With a clean repository, this second build records the exact commit that may be activated. `activate.sh` refuses to continue if tracked or untracked source changes appear afterward, if `HEAD` changes, or if the prepared build is missing. The activation utility is also taken from the pinned nix-darwin input rather than fetched from an unpinned URL.
+
+Building can consume time and disk space, but it does not make the proposed nix-darwin configuration active.
+
+### 3. Review before activation
+
+Before proceeding:
+
+- Read [`docs/manual-steps.md`](docs/manual-steps.md).
+- Confirm corporate policy permits Docker Desktop, Karabiner-Elements, yabai, Raycast, Dropzone, and MacTeX.
+- Decide whether yabai's Scripting Addition is permitted. Disable it in `darwin/default.nix` if SIP changes are prohibited.
+- Confirm `flake.lock` was committed and the second clean preparation completed successfully.
+
+### 4. Activate explicitly
+
+Only when ready to change the new Mac's active configuration:
+
+```bash
+./activate.sh
+```
+
+The script explains the impact and requires typing `ACTIVATE`. It then activates nix-darwin/Home Manager, installs declared Homebrew applications, installs Pi and its dependencies, builds `cli-snippets`, and runs a health check.
+
+Before nix-darwin activation begins, existing mutable Karabiner, Herdr, and Pi configuration is backed up once to:
+
+```text
+~/.nix-workstation-backup
+```
+
+### 5. Finish manual setup
+
+Open a new terminal and follow [`docs/manual-steps.md`](docs/manual-steps.md) to grant macOS permissions, authenticate applications, and configure Git identity. These security-sensitive steps are intentionally not automated.
 
 ## Daily use
 
