@@ -72,7 +72,7 @@ done
 for file in APPEND_SYSTEM.md router-models.json settings.json; do
   install_file "$REPO_DIR/config/pi/$file" "$HOME/.pi/agent/$file"
 done
-for file in package.json package-lock.json; do
+for file in package.json package-lock.json .npmrc; do
   install_file "$REPO_DIR/config/pi/npm/$file" "$HOME/.pi/agent/npm/$file"
 done
 
