@@ -30,6 +30,14 @@ The current skhd configuration is empty because the active window-management key
 
 ## Applications and accounts
 
+GUI applications are not installed by nix-darwin. Audit IT-provisioned applications without making changes:
+
+```bash
+./scripts/provision-apps.sh
+```
+
+Only if IT permits Homebrew cask installation, missing applications can be installed separately with `./scripts/provision-apps.sh --install-missing`.
+
 Open and authenticate these as needed:
 
 - GitHub CLI: `gh auth login`

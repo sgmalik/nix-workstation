@@ -46,8 +46,9 @@ if [[ "$prepared_commit" != "$current_commit" ]]; then
 fi
 
 cat <<'EOF'
-This will activate nix-darwin and Home Manager, install declared Homebrew
-applications, replace managed configuration, and start configured services.
+This will activate nix-darwin and Home Manager, install declared command-line
+packages, replace managed configuration, and start configured services. GUI
+applications are handled separately by scripts/provision-apps.sh.
 Existing mutable Karabiner, Herdr, and Pi configuration will first be backed up
 to ~/.nix-workstation-backup.
 EOF

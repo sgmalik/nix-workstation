@@ -31,15 +31,8 @@
       "herdr"
     ];
 
-    casks = [
-      "claude-code"
-      "docker-desktop"
-      "dropzone"
-      "karabiner-elements"
-      "mactex"
-      "raycast"
-      "wezterm"
-    ];
+    # GUI applications are audited or installed separately by
+    # scripts/provision-apps.sh so IT-provisioned apps are not replaced.
 
     onActivation = {
       autoUpdate = false;

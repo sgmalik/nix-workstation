@@ -7,7 +7,7 @@ The repository uses:
 - **Nix** for pinned CLI tools and language runtimes
 - **nix-darwin** for macOS services and Homebrew declarations
 - **Home Manager** for shell configuration, dotfiles, scripts, and user packages
-- **Homebrew casks** for GUI applications and tools that need native installers
+- **An opt-in Homebrew cask script** for GUI applications not provisioned by IT
 
 ## What it installs
 
@@ -27,7 +27,7 @@ MacTeX, Quarto, Pandoc, and Typst.
 
 ### Applications
 
-Docker Desktop, Dropzone, WezTerm, Raycast, Karabiner-Elements/EventViewer, and Claude Code.
+Docker Desktop, Dropzone, WezTerm, Raycast, Karabiner-Elements/EventViewer, Claude Code, and MacTeX are tracked as workstation requirements. They are not installed during nix-darwin activation; IT can provision them first, or they can be installed later with the explicit application script.
 
 ### AI workflow
 
@@ -56,7 +56,7 @@ The profile requires Apple Silicon macOS. On the first preparation, the script c
 ./prepare.sh
 ```
 
-Preparation may install Apple's Command Line Tools, Homebrew, and Nix. It then:
+Preparation may install Apple's Command Line Tools, Homebrew, and Nix. A completely fresh Mac is supported; Homebrew does not need to be installed beforehand. Preparation then:
 
 1. Detects the current macOS username and offers to update `host.nix` when needed.
 2. Generates `flake.lock` if it is missing.
@@ -85,7 +85,25 @@ With a clean repository, this second build records the exact commit that may be 
 
 Building can consume time and disk space, but it does not make the proposed nix-darwin configuration active.
 
-### 3. Review before activation
+### 3. Audit applications for IT
+
+Run the application audit on the new Mac:
+
+```bash
+./scripts/provision-apps.sh
+```
+
+Audit mode only reports which required applications are present or missing. It does not install or modify anything. Give the missing list to IT, allow them to provision the applications, and run the audit again.
+
+If IT explicitly permits installing missing applications through Homebrew, use the separate opt-in mode:
+
+```bash
+./scripts/provision-apps.sh --install-missing
+```
+
+This mode shows the missing casks and requires typing `INSTALL` before downloading anything. nix-darwin activation never installs these GUI casks.
+
+### 4. Review before activation
 
 Before proceeding:
 
@@ -94,7 +112,7 @@ Before proceeding:
 - Decide whether yabai's Scripting Addition is permitted. Disable it in `darwin/default.nix` if SIP changes are prohibited.
 - Confirm `flake.lock` was committed and the second clean preparation completed successfully.
 
-### 4. Activate explicitly
+### 5. Activate explicitly
 
 Only when ready to change the new Mac's active configuration:
 
@@ -102,7 +120,7 @@ Only when ready to change the new Mac's active configuration:
 ./activate.sh
 ```
 
-The script explains the impact and requires typing `ACTIVATE`. It then activates nix-darwin/Home Manager, installs declared Homebrew applications, installs Pi and its dependencies, builds `cli-snippets`, and runs a health check.
+The script explains the impact and requires typing `ACTIVATE`. It then activates nix-darwin/Home Manager, installs the Herdr Homebrew formula, installs Pi and its dependencies, builds `cli-snippets`, and runs a health check. GUI applications remain separate.
 
 Before nix-darwin activation begins, existing mutable Karabiner, Herdr, and Pi configuration is backed up once to:
 
@@ -110,7 +128,7 @@ Before nix-darwin activation begins, existing mutable Karabiner, Herdr, and Pi c
 ~/.nix-workstation-backup
 ```
 
-### 5. Finish manual setup
+### 6. Finish manual setup
 
 Open a new terminal and follow [`docs/manual-steps.md`](docs/manual-steps.md) to grant macOS permissions, authenticate applications, and configure Git identity. These security-sensitive steps are intentionally not automated.
 
