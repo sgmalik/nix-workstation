@@ -1,14 +1,20 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-repo_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-cd "$repo_dir"
-
-nix flake update
-nix flake check
-darwin-rebuild build --flake .#work-mac
+readonly REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
 cat <<'EOF'
-Update builds successfully. Review the lock-file diff, then apply it with:
-  ./scripts/rebuild.sh
+This updates Homebrew metadata and upgrades Brewfile command-line packages.
+Homebrew is rolling-release, so this can change tool versions. GUI applications
+are not included.
 EOF
+printf "Type UPDATE to continue: "
+read -r confirmation
+if [[ "$confirmation" != "UPDATE" ]]; then
+  echo "Update cancelled."
+  exit 0
+fi
+
+brew update
+brew bundle install --upgrade --file="$REPO_DIR/Brewfile"
+/bin/bash "$REPO_DIR/scripts/rebuild.sh"

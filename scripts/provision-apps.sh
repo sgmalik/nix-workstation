@@ -1,25 +1,15 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-mode="audit"
-case "${1:-}" in
-  "") ;;
-  --install-missing) mode="install" ;;
-  -h|--help)
-    cat <<'EOF'
-Usage:
-  ./scripts/provision-apps.sh                    Audit required applications
-  ./scripts/provision-apps.sh --install-missing  Install missing apps with Homebrew
-
-Audit mode never installs or modifies applications.
-EOF
-    exit 0
-    ;;
-  *)
-    echo "Unknown option: $1" >&2
-    exit 2
-    ;;
-esac
+if [[ "${1:-}" == "-h" || "${1:-}" == "--help" ]]; then
+  echo "Usage: $0"
+  echo "Audits IT-provisioned applications; never installs or modifies them."
+  exit 0
+fi
+if [[ $# -ne 0 ]]; then
+  echo "This script is audit-only and accepts no installation options." >&2
+  exit 2
+fi
 
 if [[ "$(uname -s)" != "Darwin" || "$(uname -m)" != "arm64" ]]; then
   echo "This script supports Apple Silicon macOS only." >&2
@@ -28,84 +18,69 @@ fi
 
 is_installed() {
   case "$1" in
-    claude-code)
-      command -v claude >/dev/null 2>&1
+    "Claude Code")
+      command -v claude >/dev/null 2>&1 || [[ -x /usr/local/bin/claude || -x /opt/homebrew/bin/claude ]]
       ;;
-    docker-desktop)
+    "Docker Desktop")
       [[ -d "/Applications/Docker.app" ]]
       ;;
-    dropzone)
+    "Dropzone")
       [[ -d "/Applications/Dropzone 4.app" || -d "/Applications/Dropzone.app" ]]
       ;;
-    karabiner-elements)
-      [[ -d "/Applications/Karabiner-Elements.app" ]]
+    "JetBrains Mono Nerd Font")
+      compgen -G "$HOME/Library/Fonts/*JetBrainsMono*Nerd*" >/dev/null || \
+        compgen -G "/Library/Fonts/*JetBrainsMono*Nerd*" >/dev/null
       ;;
-    mactex)
+    "Karabiner-Elements and EventViewer")
+      [[ -d "/Applications/Karabiner-Elements.app" && \
+         -d "/Applications/Karabiner-EventViewer.app" ]]
+      ;;
+    "MacTeX")
       [[ -x "/Library/TeX/texbin/pdflatex" ]]
       ;;
-    raycast)
+    "Quarto")
+      command -v quarto >/dev/null 2>&1 || [[ -x "/Applications/quarto/bin/quarto" ]]
+      ;;
+    "Raycast")
       [[ -d "/Applications/Raycast.app" ]]
       ;;
-    wezterm)
+    "WezTerm")
       [[ -d "/Applications/WezTerm.app" ]]
       ;;
   esac
 }
 
-casks=(
-  claude-code
-  docker-desktop
-  dropzone
-  karabiner-elements
-  mactex
-  raycast
-  wezterm
+applications=(
+  "Claude Code"
+  "Docker Desktop"
+  "Dropzone"
+  "JetBrains Mono Nerd Font"
+  "Karabiner-Elements and EventViewer"
+  "MacTeX"
+  "Quarto"
+  "Raycast"
+  "WezTerm"
 )
 missing=()
 
-printf 'Application audit\n'
-for cask in "${casks[@]}"; do
-  if is_installed "$cask"; then
-    printf '  present  %s\n' "$cask"
+printf 'IT application audit\n'
+for application in "${applications[@]}"; do
+  if is_installed "$application"; then
+    printf '  present  %s\n' "$application"
   else
-    printf '  missing  %s\n' "$cask"
-    missing+=("$cask")
+    printf '  missing  %s\n' "$application"
+    missing+=("$application")
   fi
 done
 
 if (( ${#missing[@]} == 0 )); then
-  echo "All required applications are present."
-  exit 0
+  echo "All requested applications are present."
+else
+  printf '\nRequest these missing items from IT:\n'
+  printf '  %s\n' "${missing[@]}"
 fi
 
-printf '\nMissing applications for IT provisioning:\n'
-printf '  %s\n' "${missing[@]}"
+cat <<'EOF'
 
-if [[ "$mode" == "audit" ]]; then
-  cat <<'EOF'
-
-No applications were installed. After IT provisioning, run this audit again.
-If personal Homebrew cask installation is permitted, use:
-  ./scripts/provision-apps.sh --install-missing
+Audit complete. No applications were installed, upgraded, removed, or changed.
 EOF
-  exit 0
-fi
-
-if ! command -v brew >/dev/null 2>&1; then
-  echo "Homebrew is unavailable. Run ./prepare.sh first or ask IT to provision the apps." >&2
-  exit 1
-fi
-
-printf '\nType INSTALL to install the missing casks with Homebrew: '
-read -r confirmation
-if [[ "$confirmation" != "INSTALL" ]]; then
-  echo "Installation cancelled."
-  exit 0
-fi
-
-for cask in "${missing[@]}"; do
-  brew install --cask "$cask"
-done
-
-printf '\nInstallation finished. Re-running the audit.\n\n'
-exec "$0"

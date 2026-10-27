@@ -1,0 +1,48 @@
+# Managed by nix-workstation (Homebrew edition).
+
+if [[ -x /opt/homebrew/bin/brew ]]; then
+  eval "$(/opt/homebrew/bin/brew shellenv)"
+fi
+
+export PATH="$HOME/.local/bin:$HOME/.bin:$HOME/bin:$HOME/scripts:$HOME/go/bin:$(brew --prefix node@22 2>/dev/null)/bin:$PATH"
+export XDG_CONFIG_HOME="$HOME/.config"
+
+HISTFILE="$HOME/.zsh_history"
+HISTSIZE=50000
+SAVEHIST=10000
+setopt append_history share_history hist_ignore_dups correct
+
+autoload -Uz compinit && compinit
+bindkey -e
+
+alias n='nvim'
+alias c='clear'
+alias e='exit'
+alias pip='python3 -m pip'
+alias pip3='python3 -m pip'
+alias nrecent='$HOME/scripts/fzf_listoldfiles.sh'
+alias nfind='$HOME/scripts/zoxide_open_files_nvim.sh'
+alias fgh='$HOME/scripts/fzf-git-help.sh'
+alias wzk='$HOME/scripts/wezterm-help.sh'
+alias ybk='$HOME/scripts/yabai-help.sh'
+alias help='$HOME/scripts/aliases-help.sh'
+alias ls='eza --no-filesize --long --color=always --icons=always --no-user'
+alias pi-readonly='pi --tools read,ls,grep,find,ffgrep,fffind,subagent,gitnexus_query,gitnexus_impact,gitnexus_context,gitnexus_detect_changes --name read-only'
+alias pi-readonly-strict='pi --no-extensions --no-skills --no-prompt-templates --tools read,ls,grep,find --name read-only-strict'
+alias pi-herdr-subagents='PI_CODING_AGENT_DIR=$HOME/.pi/herdr-agent pi --name herdr-subagents'
+
+if command -v fzf >/dev/null 2>&1; then
+  source <(fzf --zsh)
+fi
+if command -v zoxide >/dev/null 2>&1; then
+  eval "$(zoxide init zsh)"
+fi
+
+[[ ! -f "$(brew --prefix)/share/zsh-autosuggestions/zsh-autosuggestions.zsh" ]] || \
+  source "$(brew --prefix)/share/zsh-autosuggestions/zsh-autosuggestions.zsh"
+[[ ! -f "$(brew --prefix)/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh" ]] || \
+  source "$(brew --prefix)/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh"
+
+PROMPT='%F{green}%n@%m%f %F{blue}%1~%f %# '
+
+source "$HOME/.config/zsh/init.zsh"

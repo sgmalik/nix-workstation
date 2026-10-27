@@ -1,7 +1,5 @@
-*.hm-backup
 .DS_Store
-result
-result-*
+*.zip
 
 # Never commit credentials or mutable AI state.
 **/auth.json

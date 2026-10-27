@@ -1,4 +1,4 @@
-# Scripting Addition loading is managed by nix-darwin.
+# Scripting Addition is intentionally not installed or loaded automatically.
 # bsp, stack or float
 yabai -m config layout bsp
 yabai -m config window_placement first_child

@@ -1,43 +1,34 @@
 # nix-workstation
 
-Reproducible Apple Silicon macOS workstation configuration for a clean work laptop.
+Reproducible, Homebrew-based Apple Silicon macOS workstation setup for a managed work laptop. It does **not** use Nix, nix-darwin, `/nix`, hidden build users, or a Nix daemon.
 
-The repository uses:
+## Reproducibility model
 
-- **Nix** for pinned CLI tools and language runtimes
-- **nix-darwin** for macOS services and Homebrew declarations
-- **Home Manager** for shell configuration, dotfiles, scripts, and user packages
-- **An opt-in Homebrew cask script** for applications not provisioned by IT
+- `Brewfile` declares the Homebrew command-line package inventory; setup separately declares pinned Pi and Yarn versions plus vendored `cli-snippets`.
+- `brew bundle --no-upgrade` makes repeat runs idempotent without upgrading existing tools.
+- Pi and extension dependencies use committed npm lockfiles; Pi and Yarn are installed at declared versions.
+- `cli-snippets` is built from the vendored Go source.
+- Dotfiles and scripts are copied deterministically from this repository, with timestamped backups.
+- Installed formula/tool versions are recorded under `~/.local/state/nix-workstation/` for auditing and support.
+- GUI/native applications are audited separately and must be provisioned by IT.
 
-## What it manages
+Homebrew is a rolling-release package manager and does not provide a Brewfile lock file. A fresh setup reproduces the same declared toolset and configuration, but may receive newer formula versions than an earlier setup. Run `scripts/update.sh` only when intentionally accepting upgrades.
 
-### Terminal and development workflow
+## Managed tools
 
-Zsh, Oh My Zsh, Neovim, tmux, WezTerm configuration, yabai, skhd, Karabiner configuration, fzf, zoxide, lazygit, Go, Node.js 22, Python, Bun, uv, pipx, Yarn, CMake, clang-format, sqlc, golangci-lint, gopls, Ruff, pre-commit, shellcheck, and tracked helper scripts.
+The command-line setup includes Zsh integrations, Neovim, tmux, Git/GitHub CLI, Go, Node.js 22, Python, Bun, uv, pipx, Yarn, CMake, clang-format, sqlc, golangci-lint, gopls, Ruff, pre-commit, shellcheck, Pandoc, Typst, Herdr, yabai, skhd, and the tracked helper scripts.
 
 Rust, Java, PHP, Dart, databases, Redis, and Ollama are intentionally excluded.
 
-### Writing
-
-MacTeX, Quarto, Pandoc, and Typst.
-
-### Applications
-
-Docker Desktop, Dropzone, WezTerm, Raycast, Karabiner-Elements/EventViewer, Claude Code, and MacTeX are tracked as requirements. They are not installed during nix-darwin activation. IT can provision them, or an explicit optional script can install missing casks when company policy permits.
-
-### AI workflow
-
-Claude Code, Pi, Herdr, and curated Pi/Herdr configuration. Authentication and session history are not stored here.
+GUI/native requirements—Docker Desktop, Dropzone, WezTerm, Raycast, Karabiner-Elements/EventViewer, Claude Code, MacTeX, Quarto, and JetBrains Mono Nerd Font—are not installed by setup.
 
 ## Transfer model
 
-The private personal GitHub repository remains the source of truth. The work Mac does not need access to that repository, a personal GitHub account, or GitHub Enterprise during initial setup.
+The private personal repository remains the source of truth. The work Mac receives a clean ZIP and needs no access to personal GitHub or GitHub Enterprise during setup.
 
-The work Mac receives a clean ZIP snapshot. It generates its own `host.nix` username value and `flake.lock`, then records a content hash of exactly what was built. No branch or Git commit is required on the work Mac.
+Confirm company policy permits transferring these configuration files and using Homebrew, third-party taps, npm, and public Go module sources on a managed device. The archive excludes credentials, sessions, logs, caches, and repository history.
 
-Before transferring personal configuration to a managed device or work email, confirm that company policy permits it.
-
-## Create the transfer ZIP on the source Mac
+## Create the ZIP on the source Mac
 
 From the clean repository checkout:
 
@@ -45,124 +36,112 @@ From the clean repository checkout:
 ./scripts/create-transfer-archive.sh
 ```
 
-This creates a timestamped archive on the Desktop and prints its SHA-256 checksum. The archive is generated from committed files only and excludes `.git`, credentials, sessions, logs, caches, `node_modules`, and build state.
+The script creates a timestamped ZIP on the Desktop and prints its SHA-256 checksum. Send it using an approved transfer method.
 
-Send that ZIP to the work account using an approved transfer method.
+## Set up the fresh work Mac
 
-## Set up the new work Mac
+All commands below run on the **new work Mac**.
 
-All commands below run on the **new Mac**, not the source Mac.
+### 1. Extract the ZIP
 
-### 1. Extract the archive
-
-Extract the ZIP so the folder is available at a convenient location, then enter it:
+Extract it and enter the folder, for example:
 
 ```bash
 cd ~/Downloads/nix-workstation
 ```
 
-Moving the extracted folder is fine before preparation. Do not move or edit it between successful preparation and activation.
-
-### 2. Prepare and build without activation
+### 2. Run command-line setup
 
 ```bash
-./prepare.sh
+bash ./setup.sh
 ```
 
-If ZIP extraction removed executable permissions, use:
+On a completely fresh Apple Silicon Mac, setup:
 
-```bash
-bash ./prepare.sh
-```
+1. Starts Apple's Command Line Tools installer if necessary and asks you to rerun afterward.
+2. Installs Homebrew using its official installer if missing.
+3. Shows the impact and requires typing `SETUP`.
+4. Installs only the command-line formulae declared in `Brewfile` without upgrading existing formulae.
+5. Backs up existing managed files under `~/.local/state/nix-workstation/backups/`.
+6. Deploys Zsh, Neovim, tmux, WezTerm, yabai, skhd, Karabiner, Herdr, Pi, and helper-script configuration.
+7. Installs Pi 1.3.0, Yarn 1.22.22, locked Pi extension dependencies, and `cli-snippets`.
+8. Runs a health check.
 
-A completely fresh Apple Silicon Mac is supported. Preparation:
+`bootstrap.sh` is an alias for the same setup. Setup does not install GUI applications, start yabai/skhd, change SIP, or grant macOS permissions. Deployment overwrites tracked files but does not delete additional local files from managed directories.
 
-1. Starts Apple Command Line Tools installation if needed, then asks to be rerun.
-2. Detects the current macOS username and offers to update `host.nix`.
-3. Installs Homebrew if it is missing.
-4. Installs Nix if it is missing.
-5. Generates `flake.lock` locally.
-6. Evaluates and builds the complete configuration without activating it.
-7. Copies the exact prepared source into the immutable Nix store and records its build result and SHA-256 hash under `~/.local/state/nix-workstation`.
-
-Preparation does not activate nix-darwin, replace active dotfiles, install GUI casks, or start configured services. `bootstrap.sh` is a compatibility wrapper for the same preparation-only process.
-
-The work Mac does not need to commit or push `host.nix` or `flake.lock`. If any file in the extracted folder changes after preparation, `activate.sh` refuses to proceed until `prepare.sh` successfully builds and hashes the new contents again.
-
-The Mac still needs outbound network access to public Nix, Homebrew, npm, and Go package sources. Ask IT if those endpoints are restricted.
+The Mac needs outbound access to Homebrew, the declared third-party taps, npm, and public Go module sources. The official Homebrew installer is fetched from Homebrew's current installer endpoint; confirm this supply-chain model and those endpoints with IT before typing `SETUP`.
 
 ### 3. Audit applications for IT
 
 ```bash
-./scripts/provision-apps.sh
+bash ./scripts/provision-apps.sh
 ```
 
-This is audit-only: it reports which required applications are present or missing without installing or modifying anything. Give the missing list to IT and run the audit again after provisioning.
+This script is strictly audit-only. It prints which requested applications are present or missing and never downloads, installs, upgrades, or removes anything. Give the missing list to IT and rerun the audit after provisioning.
 
-Only if IT explicitly permits Homebrew cask installation, use:
+### 4. Review permissions and services
+
+Read [`docs/manual-steps.md`](docs/manual-steps.md). In particular, confirm company policy before enabling yabai, skhd, or Karabiner. No script changes SIP or loads yabai's Scripting Addition.
+
+After IT approval and required permissions, inspect service status:
 
 ```bash
-./scripts/provision-apps.sh --install-missing
+bash ./scripts/services.sh status
 ```
 
-This requires typing `INSTALL` before downloading anything. nix-darwin activation never installs these GUI casks.
-
-### 4. Review before activation
-
-- Read [`docs/manual-steps.md`](docs/manual-steps.md).
-- Confirm corporate policy permits the requested applications and tooling.
-- Decide whether yabai's Scripting Addition is permitted. Disable it in `darwin/default.nix` if SIP changes are prohibited, then rerun `prepare.sh`.
-- Confirm preparation completed successfully.
-
-### 5. Activate explicitly
+Start services explicitly only when ready:
 
 ```bash
-./activate.sh
+bash ./scripts/services.sh start
 ```
 
-If necessary, use `bash ./activate.sh`.
+Starting requires typing `SERVICES`.
 
-Activation recalculates the extracted folder's content hash and refuses to continue if it differs from the prepared build. The actual activation runs from the immutable Nix-store snapshot created during preparation, so later filesystem changes cannot alter the configuration being activated. The script explains the impact and requires typing `ACTIVATE`.
+### 5. Finish account setup
 
-Before nix-darwin activation begins, existing mutable Karabiner, Herdr, and Pi configuration is backed up once to:
-
-```text
-~/.nix-workstation-backup
-```
-
-Activation installs command-line packages and configuration, the Herdr formula, Pi and its dependencies, and `cli-snippets`. GUI applications remain separate.
-
-### 6. Finish manual setup
-
-Open a new terminal and follow [`docs/manual-steps.md`](docs/manual-steps.md) for macOS permissions, application authentication, and eventual Git identity configuration.
-
-## Ongoing maintenance
-
-Apply an unchanged archive's configuration again with:
-
-```bash
-./scripts/rebuild.sh
-```
-
-Run a workstation health check with:
-
-```bash
-./scripts/health-check.sh
-```
-
-The personal private repository remains authoritative. Future configuration updates should be committed there and delivered as a new clean ZIP. `scripts/update.sh` is intended for source-repository maintenance, not routine use from an unversioned work ZIP.
-
-## Git identity
-
-No Git name or email is declared. Configure the enterprise identity only after the work account is provisioned:
+Authenticate approved applications and configure the enterprise Git identity only after access is provisioned:
 
 ```bash
 git config --global user.name "Your Name"
 git config --global user.email "you@company.example"
 ```
 
+No Git identity or credential is stored in this repository.
+
+## Ongoing maintenance
+
+Reapply the declared package inventory and tracked configuration without upgrading installed formulae:
+
+```bash
+bash ./scripts/rebuild.sh
+```
+
+Restore the most recent pre-deployment configuration backup if needed:
+
+```bash
+bash ./scripts/restore-backup.sh
+```
+
+Restoration requires typing `RESTORE`; it restores files but does not uninstall packages or remove newly created files.
+
+Run checks:
+
+```bash
+bash ./scripts/health-check.sh
+bash ./scripts/provision-apps.sh
+bash ./scripts/services.sh status
+```
+
+Intentionally update Homebrew formulae:
+
+```bash
+bash ./scripts/update.sh
+```
+
+The update script explains the rolling-release impact and requires typing `UPDATE`. GUI applications remain outside Homebrew automation.
+
+Future source-of-truth changes should be committed in the private personal repository and delivered as a new clean ZIP.
+
 ## Secrets and mutable state
 
-The repository excludes API keys, OAuth tokens, credentials, `.env` files, browser profiles, Docker data, databases, logs, caches, and AI chat/session history.
-
-Pi, Herdr, Claude Code, Docker, Raycast, and other services must be authenticated separately. See [`docs/manual-steps.md`](docs/manual-steps.md) for permissions and yabai details.
+The repository excludes API keys, OAuth tokens, credentials, `.env` files, browser profiles, Docker data, databases, logs, caches, and AI chat/session history. Deployment preserves Pi authentication and runtime state that already exists on the work Mac.
