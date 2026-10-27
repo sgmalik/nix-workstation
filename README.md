@@ -48,7 +48,7 @@ git clone https://github.com/sgmalik/nix-workstation.git ~/nix-workstation
 cd ~/nix-workstation
 ```
 
-The profile requires Apple Silicon macOS. It currently expects the macOS username `suryamalik`. If the new account uses another username, update `username` in `host.nix` before continuing.
+The profile requires Apple Silicon macOS. On the first preparation, the script compares `host.nix` with the logged-in macOS username. If they differ, it offers to update `host.nix` automatically before installing Homebrew or Nix. No manual username edit is required.
 
 ### 2. Prepare and build without activation
 
@@ -58,19 +58,20 @@ The profile requires Apple Silicon macOS. It currently expects the macOS usernam
 
 Preparation may install Apple's Command Line Tools, Homebrew, and Nix. It then:
 
-1. Generates `flake.lock` if it is missing.
-2. Evaluates the flake.
-3. Builds the complete nix-darwin system configuration.
-4. Stops without activating nix-darwin, replacing dotfiles, installing declared casks, or starting services.
+1. Detects the current macOS username and offers to update `host.nix` when needed.
+2. Generates `flake.lock` if it is missing.
+3. Evaluates the flake.
+4. Builds the complete nix-darwin system configuration.
+5. Stops without activating nix-darwin, replacing dotfiles, installing declared casks, or starting services.
 
 `./bootstrap.sh` is a compatibility wrapper for this same non-activating preparation step.
 
-The first preparation creates `flake.lock`, so the repository will be dirty. Inspect and pin it:
+The first preparation creates `flake.lock` and may update `host.nix`, so the repository will be dirty. Inspect and pin both machine settings and dependencies:
 
 ```bash
 git status
-git add flake.lock
-git commit -m "Pin Nix inputs"
+git add flake.lock host.nix
+git commit -m "Configure host and pin Nix inputs"
 git push
 ```
 

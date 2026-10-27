@@ -15,6 +15,44 @@ if ! xcode-select -p >/dev/null 2>&1; then
   exit 0
 fi
 
+configured_user="$(/usr/bin/python3 - "$REPO_DIR/host.nix" <<'PY'
+import pathlib
+import re
+import sys
+
+contents = pathlib.Path(sys.argv[1]).read_text()
+match = re.search(r'username\s*=\s*"([^"]+)"\s*;', contents)
+if match is None:
+    raise SystemExit("Could not read username from host.nix")
+print(match.group(1))
+PY
+)"
+
+if [[ "$USER" != "$configured_user" ]]; then
+  cat <<EOF
+host.nix is configured for '$configured_user', but this Mac uses '$USER'.
+EOF
+  printf "Update host.nix to use '%s'? [y/N] " "$USER"
+  read -r update_host
+  if [[ "$update_host" != "y" && "$update_host" != "Y" ]]; then
+    echo "Preparation cancelled without changing host.nix."
+    exit 0
+  fi
+
+  if [[ ! "$USER" =~ ^[A-Za-z0-9._-]+$ ]]; then
+    echo "The current username contains unsupported characters: $USER" >&2
+    exit 1
+  fi
+
+  cat > "$REPO_DIR/host.nix" <<EOF
+{
+  username = "$USER";
+  system = "aarch64-darwin";
+}
+EOF
+  echo "Updated host.nix for '$USER'."
+fi
+
 if ! command -v brew >/dev/null 2>&1; then
   echo "Installing Homebrew..."
   /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
@@ -36,10 +74,7 @@ cd "$REPO_DIR"
 configured_user="$(nix --extra-experimental-features "$NIX_FEATURES" \
   eval --raw --impure --expr "(import ${REPO_DIR}/host.nix).username")"
 if [[ "$USER" != "$configured_user" ]]; then
-  cat >&2 <<EOF
-host.nix is configured for '$configured_user', but the current macOS user is '$USER'.
-Update username in host.nix, then run prepare.sh again.
-EOF
+  echo "Nix evaluated an unexpected username from host.nix." >&2
   exit 1
 fi
 
@@ -59,8 +94,9 @@ if [[ -n "$(git status --porcelain --untracked-files=normal)" ]]; then
   cat <<'EOF'
 
 The build succeeded and nothing was activated, but the repository has changes.
-Review them, commit and push flake.lock, then run ./prepare.sh once more. The
-second clean build records the exact commit that activate.sh is allowed to use.
+Review them, commit and push flake.lock and host.nix, then run ./prepare.sh
+once more. The second clean build records the exact commit that activate.sh is
+allowed to use.
 EOF
 else
   git rev-parse HEAD > .prepared-commit
