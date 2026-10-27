@@ -11,8 +11,9 @@ fi
 cat <<'EOF'
 This setup may launch Apple's Command Line Tools installer and the official
 Homebrew installer, both of which can request administrator approval. It then
-installs Brewfile command-line tools and deploys tracked configuration. It does
-not use Nix, install GUI apps, start yabai/skhd, alter SIP, or grant permissions.
+installs Brewfile tools plus the explicitly declared Claude Code CLI cask, then
+deploys tracked configuration. It does not use Nix, install GUI applications,
+start yabai/skhd, alter SIP, or grant macOS permissions.
 Confirm company policy permits Homebrew and the listed public package sources.
 EOF
 printf "Type SETUP to continue: "
@@ -49,7 +50,7 @@ HOMEBREW_BUNDLE_NO_UPGRADE=1 brew bundle install \
 
 if ! /bin/bash "$REPO_DIR/scripts/health-check.sh"; then
   echo "Setup completed, but the health check found missing or inactive items." >&2
-  echo "Review the report; GUI apps and services are intentionally separate." >&2
+  echo "Review the report; remaining IT apps and services are intentionally separate." >&2
 fi
 
 cat <<'EOF'

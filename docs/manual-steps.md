@@ -12,7 +12,6 @@ bash ./scripts/provision-apps.sh
 
 The audit requests:
 
-- Claude Code
 - Docker Desktop
 - Dropzone
 - JetBrains Mono Nerd Font
@@ -22,11 +21,11 @@ The audit requests:
 - Raycast
 - WezTerm
 
-The repository contains no application-install mode. Give missing items to IT.
+The repository contains no installer for these GUI applications. Give missing items to IT. `setup.sh` installs only Claude Code as an explicit command-line Homebrew cask.
 
 ## Karabiner-Elements
 
-After IT installs it:
+After IT installs it (the tracked configuration is already deployed):
 
 1. Open Karabiner-Elements once.
 2. Approve its system extension if company policy permits.

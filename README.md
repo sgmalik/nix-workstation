@@ -10,17 +10,17 @@ Reproducible, Homebrew-based Apple Silicon macOS workstation setup for a managed
 - `cli-snippets` is built from the vendored Go source.
 - Dotfiles and scripts are copied deterministically from this repository, with timestamped backups.
 - Installed formula/tool versions are recorded under `~/.local/state/nix-workstation/` for auditing and support.
-- GUI/native applications are audited separately and must be provisioned by IT.
+- Claude Code is explicitly installed as a native command-line Homebrew cask; GUI/native applications are audited separately for IT.
 
 Homebrew is a rolling-release package manager and does not provide a Brewfile lock file. A fresh setup reproduces the same declared toolset and configuration, but may receive newer formula versions than an earlier setup. Run `scripts/update.sh` only when intentionally accepting upgrades.
 
 ## Managed tools
 
-The command-line setup includes Zsh integrations, Neovim, tmux, Git/GitHub CLI, Go, Node.js 22, Python, Bun, uv, pipx, Yarn, CMake, clang-format, sqlc, golangci-lint, gopls, Ruff, pre-commit, shellcheck, Pandoc, Typst, Herdr, yabai, skhd, and the tracked helper scripts.
+The command-line setup includes Zsh integrations, Neovim, tmux, Git/GitHub CLI, Claude Code, Go, Node.js 22, Python, Bun, uv, pipx, Yarn, CMake, clang-format, sqlc, golangci-lint, gopls, Ruff, pre-commit, shellcheck, Pandoc, Typst, Herdr, yabai, skhd, and the tracked helper scripts.
 
 Rust, Java, PHP, Dart, databases, Redis, and Ollama are intentionally excluded.
 
-GUI/native requirements—Docker Desktop, Dropzone, WezTerm, Raycast, Karabiner-Elements/EventViewer, Claude Code, MacTeX, Quarto, and JetBrains Mono Nerd Font—are not installed by setup.
+GUI/native requirements—Docker Desktop, Dropzone, WezTerm, Raycast, Karabiner-Elements/EventViewer, MacTeX, Quarto, and JetBrains Mono Nerd Font—are not installed by setup. Claude Code is installed automatically as an explicitly requested command-line cask.
 
 ## Transfer model
 
@@ -61,13 +61,13 @@ On a completely fresh Apple Silicon Mac, setup:
 1. Starts Apple's Command Line Tools installer if necessary and asks you to rerun afterward.
 2. Installs Homebrew using its official installer if missing.
 3. Shows the impact and requires typing `SETUP`.
-4. Installs only the command-line formulae declared in `Brewfile` without upgrading existing formulae.
+4. Installs the declared command-line formulae plus the Claude Code CLI cask without upgrading existing packages.
 5. Backs up existing managed files under `~/.local/state/nix-workstation/backups/`.
 6. Deploys Zsh, Neovim, tmux, WezTerm, yabai, skhd, Karabiner, Herdr, Pi, and helper-script configuration.
 7. Installs Pi 1.3.0, Yarn 1.22.22, locked Pi extension dependencies, and `cli-snippets`.
 8. Runs a health check.
 
-`bootstrap.sh` is an alias for the same setup. Setup does not install GUI applications, start yabai/skhd, change SIP, or grant macOS permissions. Deployment overwrites tracked files but does not delete additional local files from managed directories.
+`bootstrap.sh` is an alias for the same setup. Setup does not install GUI applications, start yabai/skhd, change SIP, or grant macOS permissions. It still deploys the Karabiner configuration in preparation for IT provisioning. Deployment overwrites tracked files but does not delete additional local files from managed directories.
 
 The Mac needs outbound access to Homebrew, the declared third-party taps, npm, and public Go module sources. The official Homebrew installer is fetched from Homebrew's current installer endpoint; confirm this supply-chain model and those endpoints with IT before typing `SETUP`.
 
@@ -138,7 +138,7 @@ Intentionally update Homebrew formulae:
 bash ./scripts/update.sh
 ```
 
-The update script explains the rolling-release impact and requires typing `UPDATE`. GUI applications remain outside Homebrew automation.
+The update script explains the rolling-release impact and requires typing `UPDATE`. Claude Code is the only cask included in Homebrew automation; GUI applications remain outside it.
 
 Future source-of-truth changes should be committed in the private personal repository and delivered as a new clean ZIP.
 

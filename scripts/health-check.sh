@@ -18,7 +18,7 @@ else
 fi
 
 commands=(
-  ag bat bun clang-format cmake ctags eza fd ffmpeg fswatch fzf gh git gmake
+  ag bat bun clang-format claude cmake ctags eza fd ffmpeg fswatch fzf gh git gmake
   go golangci-lint gopls herdr hx jq lazygit magick node npm nvim pandoc
   pdftotext pi pipx pre-commit python3 rg ruff shellcheck skhd spf sqlc tmux
   typst uv vim watchman yabai yarn zoxide zsh

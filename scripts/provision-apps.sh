@@ -18,9 +18,6 @@ fi
 
 is_installed() {
   case "$1" in
-    "Claude Code")
-      command -v claude >/dev/null 2>&1 || [[ -x /usr/local/bin/claude || -x /opt/homebrew/bin/claude ]]
-      ;;
     "Docker Desktop")
       [[ -d "/Applications/Docker.app" ]]
       ;;
@@ -51,7 +48,6 @@ is_installed() {
 }
 
 applications=(
-  "Claude Code"
   "Docker Desktop"
   "Dropzone"
   "JetBrains Mono Nerd Font"

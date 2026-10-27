@@ -1,8 +1,11 @@
-# Declarative command-line workstation inventory.
-# GUI/native applications are intentionally handled by IT and are not casks here.
+# Declarative workstation inventory.
+# Only explicitly requested casks live here; other GUI/native apps remain with IT.
 
 tap "koekeishiya/formulae"
 tap "oven-sh/bun"
+
+# Native command-line application explicitly managed with Homebrew.
+cask "claude-code"
 
 # Terminal workflow
 brew "bat"

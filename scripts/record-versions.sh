@@ -8,6 +8,7 @@ mkdir -p "$STATE_DIR"
 brew list --versions > "$STATE_DIR/brew-versions.txt"
 {
   printf 'captured_at=%s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+  printf 'claude=%s\n' "$(claude --version 2>/dev/null || echo missing)"
   printf 'node=%s\n' "$(node --version 2>/dev/null || echo missing)"
   printf 'npm=%s\n' "$(npm --version 2>/dev/null || echo missing)"
   printf 'go=%s\n' "$(go version 2>/dev/null || echo missing)"
