@@ -55,7 +55,11 @@ install_file "$REPO_DIR/config/yabai/yabairc" "$HOME/.config/yabai/yabairc" 0755
 install_file "$REPO_DIR/config/skhd/skhdrc" "$HOME/.config/skhd/skhdrc"
 install_file "$REPO_DIR/config/tmux/tmux.conf" "$HOME/.tmux.conf"
 install_file "$REPO_DIR/config/zsh/zshrc" "$HOME/.zshrc"
-install_file "$REPO_DIR/config/zsh/init.zsh" "$HOME/.config/zsh/init.zsh"
+legacy_zsh_init="$HOME/.config/zsh/init.zsh"
+if [[ -e "$legacy_zsh_init" || -L "$legacy_zsh_init" ]]; then
+  backup_path "$legacy_zsh_init"
+  rm -f "$legacy_zsh_init"
+fi
 install_file "$REPO_DIR/config/karabiner/karabiner.json" "$HOME/.config/karabiner/karabiner.json"
 install_file "$REPO_DIR/config/herdr/config.toml" "$HOME/.config/herdr/config.toml"
 install_file "$REPO_DIR/config/herdr/.plugins.lock" "$HOME/.config/herdr/.plugins.lock"

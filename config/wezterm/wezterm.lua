@@ -32,7 +32,7 @@ config.colors             = {
 }
 
 -- Change this to your actual Nerd Font if needed
-config.font               = wezterm.font('JetBrains Mono')
+config.font               = wezterm.font('JetBrainsMono Nerd Font Mono')
 config.font_size          = 13.0
 
 config.window_decorations = 'INTEGRATED_BUTTONS|RESIZE'
@@ -41,7 +41,7 @@ config.enable_scroll_bar  = false
 config.window_frame       = {
     active_titlebar_bg   = C.bg,
     inactive_titlebar_bg = C.bg,
-    font                 = wezterm.font('JetBrains Mono'),
+    font                 = wezterm.font('JetBrainsMono Nerd Font Mono'),
     font_size            = 13.0,
 }
 config.scrollback_lines   = 10000
