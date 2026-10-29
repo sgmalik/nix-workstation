@@ -54,19 +54,7 @@ for path in "${paths[@]}"; do
 done
 
 printf '\nServices (informational)\n'
-if command -v brew >/dev/null 2>&1; then
-  services_output="$(brew services list)"
-  for service in yabai skhd; do
-    service_line="$(printf '%s\n' "$services_output" | grep -E "^${service}[[:space:]]" || true)"
-    if [[ -z "$service_line" ]]; then
-      printf '  unavailable  %s\n' "$service"
-    elif [[ "$service_line" == *" started "* ]]; then
-      printf '  started      %s\n' "$service"
-    else
-      printf '  stopped      %s\n' "$service"
-    fi
-  done
-fi
+/bin/bash "$repo_dir/scripts/services.sh" status || true
 
 printf '\nGUI applications are audited separately with scripts/provision-apps.sh.\n'
 exit "$failed"
